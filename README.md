@@ -29,12 +29,15 @@
 The application allows users to interactively disassemble a Formula 1 car through a multi-stage exploded view, inspect individual aerodynamic and mechanical components, visualize the regulatory transition between **2022 Ground Effect (DRS)** and **2026 Active Aerodynamics (Straight Mode vs. Corner Mode)**, explore qualitative airflow within a GPU-accelerated wind tunnel, simulate lap kinematics with synchronized vehicle dynamics, and project the car into physical space via Augmented Reality.
 
 ### Key Capabilities at a Glance:
+- **CGVR Lab Branding & Identity**: Tailored specifically for the 7th Semester Computer Graphics & Virtual Reality laboratory curriculum.
+- **Immersive Fullscreen 3D Mode**: Dedicated floating action button + stage toolbar control enabling borderless 3D spatial exploration.
 - **Two-Stage Exploded View**: Hierarchical disassembly separating outer aerodynamic bodywork (Stage 1) followed by the internal 2026 Hybrid Power Unit (Stage 2).
+- **Procedural 3D Scene Graph (`src/models/f1/procedural-car.ts`)**: Code-defined Three.js primitive hierarchy (chassis, nose, Halo titanium hoop, sidepods, front wing, rear wing with DRS hinge pivot, and 4 wheels with Ackermann steering knuckles and spin pivots).
 - **2022 vs. 2026 Regulation Toggle**: Instant morphing between 2022 DRS kinematics and 2026 Active Aero front/rear wing elements.
-- **Interactive 3D Component Inspection**: Deep object picking, spatial bounding box framing, and FIA technical regulation copybooks.
+- **FastF1 Telemetry & Circuit Analytics (`scripts/fastf1_telemetry.py`)**: Official Python FastF1 pipeline extracting 3D GPS track coordinates, speed traps, and DRS zone comparisons for Monza and Silverstone.
+- **7 Camera Perspectives**: Chase cam, Cockpit (driver POV behind Halo), TV Broadcast, Top-Down (tactical map), Free Orbit (mouse/keyboard 3D navigation), Front, and Side views.
+- **Synchronized Telemetry HUD & Energy Gauge**: Digital speedometer, dynamic throttle/brake gauges, tachometer with shift lights, and 0–4 MJ hybrid energy deployment indicator with simulated Overtake Mode boost.
 - **GPU Wind Tunnel Simulation (`/tunnel`)**: Qualitative fluid visualization using a 96×40×48 baked 3D Signed Distance Field (SDF) and GPU particle ribbon advection.
-- **Telemetry-Synchronized Lap Replay**: 3D circuit trajectory tracking with real-time vehicle pitch, roll, and wing articulation.
-- **Interactive Pit Stop Challenge**: Wheel-gun timing challenge, pneumatic jack lifting, and animated tire swaps.
 - **8 Shader-Synthesized Liveries**: Real-time GLSL fragment shader procedural texturing calculated from 3D rest-pose vertex positions without UV unwrapping.
 - **WebXR / AR Tabletop Projection**: Scale-accurate AR inspection on mobile devices using `@google/model-viewer`.
 
