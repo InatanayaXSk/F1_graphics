@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Camera, Check, Link2, LoaderCircle, View, Volume2, VolumeX } from "lucide-react";
+import { Camera, Check, Link2, LoaderCircle, Maximize2, Minimize, View, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { detectAr, readArEnv } from "../ar";
@@ -82,12 +82,30 @@ export function StageTools({ app, sidecar, ar = false, className }: StageToolsPr
   const [note, setNote] = useState("");
   const [copied, setCopied] = useState(false);
   const [arBusy, setArBusy] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   /** An AR view prepared but not yet opened: the tap that started it was too long ago for the browser to allow AR. */
   const [waiting, setWaiting] = useState<ArSession | null>(null);
   const arSession = useRef<ArSession | null>(null);
   useSoundTicks(store, getSound(app));
   // The device is only known in the browser, so the button appears after hydration.
   const platform = ar && hydrated ? detectAr(readArEnv()) : null;
+
+  useEffect(() => {
+    const handler = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", handler);
+    return () => document.removeEventListener("fullscreenchange", handler);
+  }, []);
+
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      const el = (document.querySelector("[data-stage-gate]") as HTMLElement) || document.documentElement;
+      el.requestFullscreen?.().catch(() => {});
+      setIsFullscreen(true);
+    } else {
+      document.exitFullscreen?.().catch(() => {});
+      setIsFullscreen(false);
+    }
+  };
 
   // Fetch the launcher as soon as the device can do AR, so the tap is not spent waiting for it.
   useEffect(() => {
@@ -180,6 +198,17 @@ export function StageTools({ app, sidecar, ar = false, className }: StageToolsPr
         className={ICON_BUTTON}
       >
         <Camera aria-hidden />
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+        title={isFullscreen ? "Exit fullscreen (Esc)" : "Enter fullscreen 3D view"}
+        onClick={toggleFullscreen}
+        className={ICON_BUTTON}
+      >
+        {isFullscreen ? <Minimize aria-hidden /> : <Maximize2 aria-hidden />}
       </Button>
       {platform && (
         <Button

@@ -49,10 +49,8 @@ export default function RootLayout({
           <footer className="border-t border-border py-6 text-sm text-ink-tertiary">
             <div className="mx-auto flex max-w-6xl flex-col gap-2 px-6 md:flex-row md:items-center md:justify-between">
               <p>
-                Built by{" "}
-                <a href="https://badcodes.dev" className="text-ink-secondary underline-offset-4 hover:text-accent hover:underline">
-                  badcodes.dev
-                </a>
+                Developed for{" "}
+                <span className="font-semibold text-ink-secondary">CGVR Lab</span> · Computer Graphics & Virtual Reality
               </p>
               <ul aria-label="Credits" data-credits className="flex flex-col gap-1 md:items-end md:text-right">
                 {[credits.showroom, credits.showroom2022, credits.model, credits.partSplit].map((c) => (

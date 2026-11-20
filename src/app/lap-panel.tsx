@@ -27,7 +27,15 @@ import { shortcut, showStage, useDock, viewWait, waitForAssembled } from "./dock
 const LABEL = "text-xs font-semibold uppercase tracking-[0.08em] text-ink-tertiary";
 /** A figure on the dock: label over value, or on a short screen the two side by side so the row is one line high. */
 const STAT = "short:flex short:items-baseline short:gap-1.5";
-const VIEW_NAME: Record<LapView, string> = { chase: "Chase", front: "Front", side: "Side" };
+const VIEW_NAME: Record<LapView, string> = {
+  chase: "Chase",
+  cockpit: "Cockpit (POV)",
+  tv: "TV Broadcast",
+  "top-down": "Top Down",
+  orbit: "Free Orbit",
+  front: "Front",
+  side: "Side",
+};
 
 /** The numbers on the dock, taken from the canvas ten times a second. */
 interface Readout {

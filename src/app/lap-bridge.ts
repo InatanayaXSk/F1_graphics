@@ -13,9 +13,9 @@ import type { Phase } from "@/models/f1/lap-car";
 import { createBridgeStore } from "./bridge-store";
 import type { LapScene } from "./lap-scene";
 
-/** Where the camera rides: behind the car, in front of it, or alongside. */
-export type LapView = "chase" | "front" | "side";
-export const LAP_VIEWS: readonly LapView[] = ["chase", "front", "side"];
+/** Where the camera rides: behind the car, cockpit POV, TV angle, top-down, free orbit, or alongside. */
+export type LapView = "chase" | "cockpit" | "tv" | "top-down" | "orbit" | "front" | "side";
+export const LAP_VIEWS: readonly LapView[] = ["chase", "cockpit", "tv", "top-down", "orbit", "front", "side"];
 
 /** What the panel asks for. */
 export interface LapCommand {

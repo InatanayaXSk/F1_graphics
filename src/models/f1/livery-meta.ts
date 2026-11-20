@@ -40,7 +40,7 @@ export const LIVERY_META: Record<LiveryId, LiveryMeta> = {
   silver: meta("silver", "Silver to black with teal", ["#c5c9ce", "#2a2d31", "#00a19b"], "#00d2be", "#006b61"),
   "racing-red": meta("racing-red", "Racing red", ["#c8102e", "#f2f2f2", "#101010"], "#ff3b3b", "#b3141c"),
   ghost: meta("ghost", "Ghost", ["#3a3d42", "#26282b", "#121314"], "#b8bec8", "#4a505a"),
-  badcodes: meta("badcodes", "BadCodes original", ["#ffd000", "#ff7a00", "#e63312"], "#ffb000", "#b5360f"),
+  badcodes: meta("badcodes", "CGVR Lab Edition", ["#ffd000", "#ff7a00", "#e63312"], "#ffb000", "#b5360f"),
 };
 
 /**

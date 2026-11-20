@@ -19,7 +19,7 @@ const GRADIENT = { ramp: [[0.1, "yellow"], [0.38, "orange"], [0.6, "red"]] } as 
 
 export const BADCODES: Livery = {
   id: "badcodes",
-  name: "BadCodes original",
+  name: "CGVR Lab Edition",
   palette: PALETTE,
   parts: {
     body: {

@@ -91,6 +91,10 @@ const X_AXIS = new THREE.Vector3(1, 0, 0);
 /** Where the camera sits and looks, in the car's frame (the nose is toward -x). The chase view swings out to the outside of a bend. */
 export const VIEWS: Record<LapView, { eye: [number, number, number]; look: [number, number, number] }> = {
   chase: { eye: [6.8, 2.7, 1.0], look: [-1.5, 0.45, 0] },
+  cockpit: { eye: [0.32, 0.86, 0.0], look: [-4.2, 0.72, 0.0] },
+  tv: { eye: [-13.5, 3.8, 7.8], look: [0.2, 0.45, 0.0] },
+  "top-down": { eye: [0.0, 16.5, 0.05], look: [0.0, 0.0, 0.0] },
+  orbit: { eye: [6.0, 3.0, 4.0], look: [0.0, 0.4, 0.0] },
   front: { eye: [-8.6, 1.5, 4.6], look: [0.2, 0.45, 0] },
   side: { eye: [0.4, 1.0, 9.2], look: [-0.2, 0.5, 0] },
 };
@@ -407,20 +411,25 @@ export function attachLap(scene: LapScene, hooks: LapHooks): () => void {
     }
     // The camera rides with the car.
     if (controls) {
-      const v = VIEWS[cmd.view];
-      const swing = cmd.view === "chase" ? lag : 0;
-      // A tall, narrow stage (a phone) sees less sideways: stand further back so the car is whole.
-      const aspect = (controls.camera as THREE.PerspectiveCamera).aspect || 1.6;
-      const back = Math.max(1, Math.min(MAX_BACK, NARROW / aspect));
-      const cos = Math.cos(swing);
-      const sin = Math.sin(swing);
-      const dx = (v.eye[0] - v.look[0]) * back + v.look[0];
-      const dy = (v.eye[1] - v.look[1]) * back + v.look[1];
-      const dz = (v.eye[2] - v.look[2]) * back + v.look[2];
-      const ex = dx * cos + dz * sin;
-      const ez = -dx * sin + dz * cos;
-      controls.setLookAt(ex, dy, ez, v.look[0], v.look[1], v.look[2], false);
-      rig.face(Math.atan2(-ez, ex));
+      if (cmd.view === "orbit") {
+        controls.enabled = true;
+      } else {
+        controls.enabled = false;
+        const v = VIEWS[cmd.view];
+        const swing = cmd.view === "chase" ? lag : 0;
+        // A tall, narrow stage (a phone) sees less sideways: stand further back so the car is whole.
+        const aspect = (controls.camera as THREE.PerspectiveCamera).aspect || 1.6;
+        const back = Math.max(1, Math.min(MAX_BACK, NARROW / aspect));
+        const cos = Math.cos(swing);
+        const sin = Math.sin(swing);
+        const dx = (v.eye[0] - v.look[0]) * back + v.look[0];
+        const dy = (v.eye[1] - v.look[1]) * back + v.look[1];
+        const dz = (v.eye[2] - v.look[2]) * back + v.look[2];
+        const ex = dx * cos + dz * sin;
+        const ez = -dx * sin + dz * cos;
+        controls.setLookAt(ex, dy, ez, v.look[0], v.look[1], v.look[2], false);
+        rig.face(Math.atan2(-ez, ex));
+      }
     }
     const t = hooks.telemetry;
     t.speedKmh = pose.speedKmh;

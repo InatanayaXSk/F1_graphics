@@ -10,6 +10,11 @@ import { LapLauncher } from "./lap-launcher";
 import { LiveryName, LiveryPicker } from "./livery-picker";
 import { PitStopLauncher } from "./pit-stop-launcher";
 import { StageClient } from "./stage-client";
+import { FloatingFullscreenButton } from "@/components/cgvr/fullscreen-button";
+import { ActiveAeroCard } from "@/components/cgvr/active-aero-card";
+import { PowerUnitCard } from "@/components/cgvr/power-unit-card";
+import { FastF1Card } from "@/components/cgvr/fastf1-card";
+import { ProceduralInspectorCard } from "@/components/cgvr/procedural-inspector-card";
 
 export interface CarData {
   sidecar: Sidecar;
@@ -232,6 +237,7 @@ export function CarExperience({ cars, powerUnitNote }: { cars: Record<CarYear, C
       </header>
       <YearToggle />
       <section aria-label="The car" className="relative">
+        <FloatingFullscreenButton />
         <StageClient
           sidecar={car.sidecar}
           year={year}
@@ -263,6 +269,10 @@ export function CarExperience({ cars, powerUnitNote }: { cars: Record<CarYear, C
         </div>
         <aside className="flex flex-col gap-6">
           <InfoPanel sidecar={car.sidecar} copy={car.copy} facts />
+          <ActiveAeroCard year={year} />
+          {year === 2026 && <PowerUnitCard />}
+          <FastF1Card />
+          <ProceduralInspectorCard />
         </aside>
       </div>
       <SpecDeltas />
