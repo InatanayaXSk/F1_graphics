@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import {
   aeroModes,
   baselineSetup,
-  circuits,
   evaluate,
   floorVariants,
   frontWingVariants,
@@ -26,6 +25,9 @@ import { StageGate } from "@/engine/explode";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
 import { wandMode } from "./wand";
+import { FloatingFullscreenButton } from "@/components/cgvr/fullscreen-button";
+import { ViewerControls } from "@/components/cgvr/viewer-controls";
+import { circuitForSetup } from "@/models/f1/real-circuit";
 
 // three, R3F and the flow shaders load only in these lazy chunks, after idle and only with WebGL 2.
 // The sibling import("three") keeps three in its own shared chunk, as on the exploded view.
@@ -128,7 +130,10 @@ export function TunnelClient({ model, sdf, disclaimer }: { model: string; sdf: s
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [setup, setSetup] = useState<Setup>(baselineSetup);
   const [speedKmh, setSpeedKmh] = useState(250);
-  const [circuitId, setCircuitId] = useState<CircuitId>("balanced");
+  const [circuitId, setCircuitId] = useState<CircuitId>("power");
+  const [density, setDensity] = useState(1);
+  const [flowRate, setFlowRate] = useState(1);
+  const [speedColour, setSpeedColour] = useState(true);
   // null follows the visitor's motion preference: paused under reduced motion, running otherwise.
   const [pausedChoice, setPausedChoice] = useState<boolean | null>(null);
   const [ready, setReady] = useState(false);
@@ -139,7 +144,7 @@ export function TunnelClient({ model, sdf, disclaimer }: { model: string; sdf: s
   const wandStill = wandMode(paused, reduced) === "static";
   const patch = useCallback((p: Partial<Setup>) => setSetup((s) => ({ ...s, ...p })), []);
 
-  const circuit = circuits[circuitId];
+  const circuit = useMemo(() => circuitForSetup(circuitId === "technical" ? "monaco" : "monza"), [circuitId]);
   const ev = useMemo(() => evaluate(setup), [setup]);
   const sc = useMemo(() => score(setup, circuit), [setup, circuit]);
   const lap = useMemo(() => lapTime(setup, circuit), [setup, circuit]);
@@ -149,9 +154,10 @@ export function TunnelClient({ model, sdf, disclaimer }: { model: string; sdf: s
   const delta = sc.deltaSeconds;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <div data-simulator className="tunnel-workspace relative grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
       <div className="flex min-w-0 flex-col gap-4">
-        <div data-stage-ready={ready ? "true" : "false"}>
+        <div className="viewer-stage relative" data-stage-ready={ready ? "true" : "false"}>
+          <FloatingFullscreenButton />
           <StageGate poster={<Poster />}>
             {(gate) => (
               <TunnelStage
@@ -170,19 +176,27 @@ export function TunnelClient({ model, sdf, disclaimer }: { model: string; sdf: s
                 onFail={gate.onFail}
                 onFlow={setFlowOk}
                 wand={wand}
+                density={density}
+                flowRate={flowRate}
+                speedColour={speedColour}
               />
             )}
           </StageGate>
+          <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-wrap gap-4 border border-border bg-bg/85 px-3 py-2 font-mono text-xs backdrop-blur">
+            <span>{speedKmh} km/h</span><span>Downforce {(ev.downforceN(v) / 1000).toFixed(2)} kN</span><span>Drag {(ev.dragN(v) / 1000).toFixed(2)} kN</span>
+          </div>
         </div>
+        <ViewerControls disabled={wand} />
         <div className="flex flex-wrap items-center gap-3">
           <Button size="sm" variant="outline" aria-pressed={!paused} disabled={!ready || flowOk === false} data-tunnel-pause onClick={() => setPausedChoice(!paused)}>
             {paused ? <Play /> : <Pause />}
             {paused ? "Play airflow" : "Pause airflow"}
           </Button>
-          <Button size="sm" variant="outline" data-tunnel-reset onClick={() => setSetup(baselineSetup)}>
+          <Button size="sm" variant="outline" data-tunnel-reset onClick={() => { setSetup(baselineSetup); setSpeedKmh(250); setDensity(1); setFlowRate(1); setSpeedColour(true); setWand(false); }}>
             <RotateCcw />
             Baseline setup
           </Button>
+          <p className="basis-full text-xs text-ink-secondary">{speedColour ? "Flow speed relative to inlet: blue < 0.5× · cyan 1× · amber > 1.5×." : "White smoke traces the flow around the car."} Qualitative airflow; not CFD.</p>
           <Button
             size="sm"
             variant="outline"
@@ -205,7 +219,7 @@ export function TunnelClient({ model, sdf, disclaimer }: { model: string; sdf: s
           )}
         </div>
 
-        <section aria-labelledby="score-title" data-score-card className="rounded-xl border border-border bg-surface p-5" aria-live="polite">
+        <section aria-labelledby="score-title" data-score-card className="rounded-xl border border-border bg-surface p-5">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 id="score-title" className={LABEL}>
@@ -229,6 +243,9 @@ export function TunnelClient({ model, sdf, disclaimer }: { model: string; sdf: s
             <Stat label="Top speed" value={ev.topSpeedKmh.toFixed(0)} unit="km/h" testId="top-speed" />
             <Stat label="Corner speed, 100 m radius" value={ev.cornerSpeedKmh(100).toFixed(0)} unit="km/h" testId="corner-speed" />
             <Stat label="ClA / CdA" value={`${ev.ClA.toFixed(2)} / ${ev.CdA.toFixed(2)}`} unit="m²" />
+            <Stat label="Aero efficiency" value={(ev.ClA / ev.CdA).toFixed(2)} unit="L/D" />
+            <Stat label="Drag power" value={(ev.dragN(v) * v / 1000).toFixed(1)} unit="kW" />
+            <Stat label="Dynamic pressure" value={(0.5 * 1.225 * v * v / 1000).toFixed(2)} unit="kPa" />
           </dl>
           <ul aria-label="Badges" className="mt-4 flex flex-wrap gap-2" data-score-badges>
             {sc.badges.map((b) => (
@@ -246,6 +263,10 @@ export function TunnelClient({ model, sdf, disclaimer }: { model: string; sdf: s
       </div>
 
       <form aria-label="Wind tunnel setup" className="flex flex-col gap-5 rounded-xl border border-border bg-surface p-5 lg:self-start" onSubmit={(e) => e.preventDefault()}>
+        <h2 className="font-display text-xs uppercase tracking-widest">Tunnel controls</h2>
+        <Range label="Smoke visibility" name="density" value={density} min={0.2} max={1.6} step={0.1} format={v => `${Math.round(v * 100)}%`} onChange={setDensity} />
+        <Range label="Airflow playback" name="flow-rate" value={flowRate} min={0.25} max={1.5} step={0.25} format={v => `${v}×`} onChange={setFlowRate} />
+        <label className="flex items-center justify-between gap-3 text-xs text-ink-secondary">Colour by flow speed<input aria-label="Colour by flow speed" type="checkbox" checked={speedColour} onChange={e => setSpeedColour(e.target.checked)} className="size-5" /></label>
         <Segmented<FrontWingId>
           legend="Front wing"
           name="front-wing"
@@ -292,7 +313,7 @@ export function TunnelClient({ model, sdf, disclaimer }: { model: string; sdf: s
           legend="Circuit"
           name="circuit"
           value={circuitId}
-          options={Object.values(circuits).map((c) => ({ id: c.id, label: c.name.replace(" circuit", "") }))}
+          options={[{ id: "power", label: "Monza" }, { id: "technical", label: "Monaco" }]}
           onChange={setCircuitId}
           hint={circuit.blurb}
         />

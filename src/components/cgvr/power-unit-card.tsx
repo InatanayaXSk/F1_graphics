@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Cpu, Gauge, Flame, BatteryCharging, ChevronDown, ChevronUp } from "lucide-react";
+import { Cpu } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
@@ -42,7 +42,6 @@ const PU_COMPONENTS = [
 
 export function PowerUnitCard() {
   const [selectedId, setSelectedId] = useState("ice");
-  const [expanded, setExpanded] = useState(false);
 
   const active = PU_COMPONENTS.find((c) => c.id === selectedId) || PU_COMPONENTS[0];
 

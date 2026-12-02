@@ -98,6 +98,9 @@ void main() {
 const SMOKE_VERTEX = /* glsl */ `
 ${CONSTS}
 uniform sampler2D tPos;
+uniform sampler2D tVel;
+uniform float uSpeed;
+varying float vSpeed;
 uniform float uWidth;
 uniform float uChain;
 uniform float uRakeChains;
@@ -130,6 +133,7 @@ float linkWeight(vec4 a, vec4 b) {
 
 void main() {
   vec4 A = texture2D(tPos, refA);
+  vSpeed = length(texture2D(tVel, refA).xyz) / max(uSpeed, 0.1);
   vec4 B = texture2D(tPos, refB);
   vec4 S0 = texture2D(tPos, refS0);
   vec4 S1 = texture2D(tPos, refS1);
@@ -185,6 +189,9 @@ void main() {
 const SMOKE_FRAGMENT = /* glsl */ `
 uniform vec3 uColor;
 uniform float uOpacity;
+uniform float uDensity;
+uniform float uSpeedColour;
+varying float vSpeed;
 varying float vAcross;
 varying float vAlpha;
 varying float vSharp;
@@ -192,7 +199,11 @@ void main() {
   // Gaussian, taken down to exactly 0 at the ribbon's edge.
   float tail = exp(-vSharp);
   float edge = (exp(-vSharp * vAcross * vAcross) - tail) / (1.0 - tail);
-  gl_FragColor = vec4(uColor, edge * vAlpha * uOpacity);
+  vec3 slow = vec3(0.15, 0.4, 1.0);
+  vec3 inlet = vec3(0.1, 0.95, 0.85);
+  vec3 fast = vec3(1.0, 0.55, 0.12);
+  vec3 velocityColour = vSpeed < 1.0 ? mix(slow, inlet, clamp((vSpeed - 0.5) * 2.0, 0.0, 1.0)) : mix(inlet, fast, clamp((vSpeed - 1.0) * 2.0, 0.0, 1.0));
+  gl_FragColor = vec4(mix(uColor, velocityColour, uSpeedColour), min(1.0, edge * vAlpha * uOpacity * uDensity));
   #include <colorspace_fragment>
 }
 `;
@@ -302,6 +313,10 @@ export class Flow {
       fragmentShader: SMOKE_FRAGMENT,
       uniforms: {
         tPos: { value: null },
+        tVel: { value: null },
+        uSpeed: { value: 2 },
+        uDensity: { value: 1 },
+        uSpeedColour: { value: 0 },
         uWidth: { value: 0.06 },
         uChain: { value: perNozzle },
         uRakeChains: { value: nozzles.length },
@@ -353,6 +368,11 @@ export class Flow {
     this.air?.setVisible(visible);
   }
 
+  setAppearance(density: number, speedColour: boolean): void {
+    this.material.uniforms.uDensity.value = density;
+    this.material.uniforms.uSpeedColour.value = speedColour ? 1 : 0;
+  }
+
   /** Moves the rake: the same number of nozzles, new positions. The smoke follows as particles are released. */
   setNozzles(nozzles: readonly Nozzle[]): void {
     if (nozzles.length !== this.rakeCount) throw new Error("Flow: the nozzle count is fixed");
@@ -370,6 +390,7 @@ export class Flow {
     u.uDiffuserUp.value = diffuserUp;
     this.pos.material.uniforms.uSpeed.value = speed;
     this.speed = speed;
+    this.material.uniforms.uSpeed.value = speed;
     this.air?.set({ speed, downwash, diffuserUp });
   }
 
@@ -428,17 +449,15 @@ export class Flow {
   }
 
   /**
-   * Runs the particles for one crossing of the box, once, so the first frame already shows established
-   * streaklines (also under reduced motion, where nothing else steps them) rather than the straight
-   * starting lines pushed out of the car. Call after the first `set`.
+   * Queues one crossing of the box, once. pumpSettle spreads startup work across
+   * frames, including when paused, so the page stays interactive while smoke establishes.
    */
   settle(): void {
     if (this.settled) return;
     this.settled = true;
-    const steps = settleSteps(BOX.max[0] - BOX.min[0], this.speed);
-    for (let i = 0; i < steps; i++) this.advance(1 / 30);
+    // Warm the smoke in bounded batches instead of blocking the first frame.
+    this.owed = settleSteps(BOX.max[0] - BOX.min[0], this.speed);
     this.bind();
-    this.air?.settle();
   }
 
   /** Advances the particles by `dt` seconds. */
@@ -474,6 +493,7 @@ export class Flow {
 
   private bind(): void {
     this.material.uniforms.tPos.value = this.gpu.getCurrentRenderTarget(this.pos).texture;
+    this.material.uniforms.tVel.value = this.gpu.getCurrentRenderTarget(this.vel).texture;
   }
 
   dispose(): void {

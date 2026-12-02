@@ -1,7 +1,9 @@
 "use client";
 
-import { useThree } from "@react-three/fiber";
-import { useEffect } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useRef } from "react";
+import { connectViewerControls } from "@/lib/viewer-camera";
+import { AdaptiveResolution } from "@/components/cgvr/adaptive-resolution";
 import type { CarYear } from "@/data/car-specs";
 import { useExplodeStore, type GateRenderProps, type Sidecar, type StagePalette, type Themed } from "@/engine/explode";
 import ExplodeStage, { useStageScene } from "@/engine/explode/stage";
@@ -86,8 +88,21 @@ function LapMount() {
   const scene = useStageScene();
   // The car's reflection on the lap is built on the stage's own renderer.
   const gl = useThree((s) => s.gl);
-  const { active, attach } = useLapBridge();
-  useEffect(() => (active && attach ? attach({ ...scene, gl }) : undefined), [active, attach, scene, gl]);
+  const { active, attach, circuit } = useLapBridge();
+  useEffect(() => (active && attach ? attach({ ...scene, gl }) : undefined), [active, attach, circuit, scene, gl]);
+  return null;
+}
+
+function ViewerCamera() {
+  const scene = useStageScene();
+  const store = useExplodeStore();
+  const gl = useThree(s => s.gl);
+  const cleanup = useRef<(() => void) | null>(null);
+  useFrame(() => {
+    const controls = scene.getControls();
+    if (controls && !cleanup.current) cleanup.current = connectViewerControls(controls, gl.domElement, () => store.resetView());
+  });
+  useEffect(() => () => { cleanup.current?.(); cleanup.current = null; }, [scene, gl]);
   return null;
 }
 
@@ -124,6 +139,8 @@ export default function Stage({ sidecar, year, opening, active, mobile, reduced,
       {year === 2026 && <LiveryLayer />}
       <PitStopMount />
       <LapMount />
+      <ViewerCamera />
+      <AdaptiveResolution />
     </ExplodeStage>
   );
 }

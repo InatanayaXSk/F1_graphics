@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Zap, Wind, ShieldAlert, Sliders } from "lucide-react";
+import { useEffect, useReducer, useState } from "react";
+import { Zap, Wind } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -13,35 +13,23 @@ interface ActiveAeroCardProps {
 export function ActiveAeroCard({ year }: ActiveAeroCardProps) {
   const [aeroMode, setAeroMode] = useState<"corner" | "straight">("corner");
   const [drsOpen, setDrsOpen] = useState(false);
-  const [overtakeActive, setOvertakeActive] = useState(false);
-  const [energyMJ, setEnergyMJ] = useState(3.8);
+  const [{ active: overtakeActive, energy: energyMJ }, energyAction] = useReducer(
+    (state: { active: boolean; energy: number }, action: "tick" | "toggle") => {
+      if (action === "toggle") return { ...state, active: state.active ? false : state.energy > 0.4 };
+      const energy = Math.max(0, Math.min(4, Math.round((state.energy + (state.active ? -0.25 : 0.1)) * 100) / 100));
+      return { energy, active: state.active && energy > 0.2 };
+    }, { active: false, energy: 3.8 },
+  );
 
   // Simulated Overtake Mode energy discharge loop
   useEffect(() => {
-    if (!overtakeActive) {
-      // Slow ERS recovery when overtake is inactive
-      const t = setInterval(() => {
-        setEnergyMJ((e) => Math.min(4.0, Math.round((e + 0.1) * 10) / 10));
-      }, 800);
-      return () => clearInterval(t);
-    }
-
-    const t = setInterval(() => {
-      setEnergyMJ((e) => {
-        if (e <= 0.2) {
-          setOvertakeActive(false);
-          return 0.1;
-        }
-        return Math.round((e - 0.25) * 10) / 10;
-      });
-    }, 200);
-
+    const t = setInterval(() => { if (!document.hidden) energyAction("tick"); }, overtakeActive ? 200 : 800);
     return () => clearInterval(t);
   }, [overtakeActive]);
 
   const toggleOvertake = () => {
     if (energyMJ > 0.4) {
-      setOvertakeActive((prev) => !prev);
+      energyAction("toggle");
     }
   };
 

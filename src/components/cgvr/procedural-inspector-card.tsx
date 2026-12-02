@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Layers, Eye, Code, Compass, ArrowRight } from "lucide-react";
+import { Layers, ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 export function ProceduralInspectorCard() {

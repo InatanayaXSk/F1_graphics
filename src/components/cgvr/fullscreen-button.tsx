@@ -1,34 +1,46 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function FloatingFullscreenButton() {
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const handleFullscreenChange = () => {
-      setIsFullscreen(!!document.fullscreenElement);
+      const host = button.current?.closest("[data-simulator]");
+      setIsFullscreen(document.fullscreenElement === host || host?.hasAttribute("data-immersive") === true);
     };
     document.addEventListener("fullscreenchange", handleFullscreenChange);
     return () => document.removeEventListener("fullscreenchange", handleFullscreenChange);
   }, []);
 
-  const toggle = () => {
-    if (!document.fullscreenElement) {
-      const stageGate = document.querySelector("[data-stage-gate]") as HTMLElement;
-      const target = stageGate || document.documentElement;
-      target.requestFullscreen?.().catch(() => {});
-      setIsFullscreen(true);
-    } else {
-      document.exitFullscreen?.().catch(() => {});
-      setIsFullscreen(false);
+  useEffect(() => {
+    const host = button.current?.closest("[data-simulator]");
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { host?.removeAttribute("data-immersive"); setIsFullscreen(false); }
+    };
+    document.addEventListener("keydown", escape);
+    return () => { host?.removeAttribute("data-immersive"); document.removeEventListener("keydown", escape); };
+  }, []);
+
+  const toggle = async () => {
+    const target = button.current?.closest<HTMLElement>("[data-simulator]");
+    if (!target) return;
+    if (document.fullscreenElement === target) await document.exitFullscreen();
+    else if (target.hasAttribute("data-immersive")) { target.removeAttribute("data-immersive"); setIsFullscreen(false); }
+    else {
+      try { await target.requestFullscreen(); }
+      catch { target.setAttribute("data-immersive", ""); setIsFullscreen(true); }
     }
   };
 
   return (
     <Button
+      ref={button}
+      aria-pressed={isFullscreen}
       type="button"
       size="sm"
       variant="outline"

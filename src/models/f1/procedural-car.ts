@@ -159,14 +159,6 @@ export function createProceduralF1Car(accentColor = "#00d2be"): ProceduralF1Car 
   centralStrut.position.set(-0.22, 0.68, 0);
   haloGroup.add(centralStrut);
 
-  const hoopCurve = new THREE.EllipseCurve(0, 0, 0.32, 0.26, 0, Math.PI, false, 0);
-  const hoopGeo = new THREE.TubeGeometry(
-    new THREE.CurvePath<THREE.Vector3>(),
-    24,
-    0.024,
-    8,
-    false
-  );
   // Simpler robust torus representation for safety hoop
   const hoopTorus = new THREE.TorusGeometry(0.26, 0.022, 12, 24, Math.PI);
   hoopTorus.rotateX(Math.PI / 2);

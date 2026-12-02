@@ -38,6 +38,9 @@ export const LAYOUT: readonly Piece[] = [
 ];
 
 export interface Track {
+  /** Illustrative road cross-section; not a surveyed circuit width. */
+  roadWidth?: number;
+  runoffWidth?: number;
   /** Metres between samples; the last one is as far from the start as the lap has left, never more. */
   step: number;
   /** Samples round the loop. */
@@ -185,7 +188,7 @@ export function sampleAt(track: Track, s: number): TrackPoint {
   const i = Math.min(track.count - 1, Math.floor(wrapped / track.step));
   const f = (wrapped - i * track.step) / cellLength(track, i);
   const j = (i + 1) % track.count;
-  const hj = j === 0 ? track.heading[0] + 2 * Math.PI : track.heading[j];
+  const hj = j === 0 ? track.heading[i] + Math.atan2(Math.sin(track.heading[0] - track.heading[i]), Math.cos(track.heading[0] - track.heading[i])) : track.heading[j];
   return {
     x: track.x[i] + (track.x[j] - track.x[i]) * f,
     y: track.y[i] + (track.y[j] - track.y[i]) * f,

@@ -14,6 +14,9 @@
  * the visitor presses Play). A hidden tab pauses it.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { CIRCUITS, type CircuitKey } from "@/data/circuits";
+import { CircuitMap } from "@/components/cgvr/circuit-map";
 import { Camera, Pause, Play, RotateCcw, StepForward, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useExplodeState, useExplodeStore } from "@/engine/explode";
@@ -39,6 +42,9 @@ const VIEW_NAME: Record<LapView, string> = {
 
 /** The numbers on the dock, taken from the canvas ten times a second. */
 interface Readout {
+  distance: number;
+  lateralG: number;
+  longitudinalG: number;
   speed: number;
   mode: "straight" | "corner";
   time: string;
@@ -46,13 +52,15 @@ interface Readout {
   stopped: boolean;
   flaps: "opening" | "closing" | null;
 }
-const IDLE: Readout = { speed: 0, mode: "corner", time: formatLapTime(0), finished: false, stopped: false, flaps: null };
+const IDLE: Readout = { distance: 0, lateralG: 0, longitudinalG: 0, speed: 0, mode: "corner", time: formatLapTime(0), finished: false, stopped: false, flaps: null };
 
 export default function LapPanel({ onClose }: { onClose: () => void }) {
   const store = useExplodeStore();
   const { ready, stageGate } = useExplodeState(store);
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)");
   const bridge = useLapBridge();
+  const circuitId = bridge.circuit ?? "monza";
+  const circuit = CIRCUITS[circuitId];
   const [arming, setArming] = useState(true);
   const [read, setRead] = useState<Readout>(IDLE);
   const [note, setNote] = useState("");
@@ -141,8 +149,8 @@ export default function LapPanel({ onClose }: { onClose: () => void }) {
     if (!live) return;
     const take = () => {
       const t = getLapBridge().telemetry;
-      const next: Readout = { speed: Math.round(t.speedKmh), mode: t.mode, time: formatLapTime(t.lapSeconds), finished: t.finished, stopped: t.phase === "stopped", flaps: t.flaps };
-      setRead((prev) => (prev.speed === next.speed && prev.mode === next.mode && prev.time === next.time && prev.finished === next.finished && prev.stopped === next.stopped && prev.flaps === next.flaps ? prev : next));
+      const next: Readout = { distance: Math.round(t.distance ?? 0), lateralG: t.lateralG ?? 0, longitudinalG: t.longitudinalG ?? 0, speed: Math.round(t.speedKmh), mode: t.mode, time: formatLapTime(t.lapSeconds), finished: t.finished, stopped: t.phase === "stopped", flaps: t.flaps };
+      setRead(next);
     };
     take();
     const id = setInterval(take, 100);
@@ -151,13 +159,13 @@ export default function LapPanel({ onClose }: { onClose: () => void }) {
 
   const toggle = () => {
     const b = getLapBridge();
-    if (read.stopped) setLapBridge({ restarts: b.restarts + 1, playing: true, still: false });
+    if (read.stopped) setLapBridge({ restarts: b.restarts + 1, playing: true, still: false, seek: undefined });
     else setLapBridge({ playing: !b.playing });
     setNote("");
   };
   const replay = () => {
     const b = getLapBridge();
-    setLapBridge({ restarts: b.restarts + 1, playing: !reduced, still: reduced });
+    setLapBridge({ restarts: b.restarts + 1, playing: !reduced, still: reduced, seek: undefined });
     setNote("");
   };
   const step = () => {
@@ -189,7 +197,7 @@ export default function LapPanel({ onClose }: { onClose: () => void }) {
               ? `${modeName}: the flaps are ${read.flaps}.`
               : `${modeName}: the wings are ${read.mode === "straight" ? "open" : "closed"}.`;
 
-  return (
+  const panel = (
     <section
       ref={dock}
       aria-label="One lap"
@@ -197,9 +205,13 @@ export default function LapPanel({ onClose }: { onClose: () => void }) {
       data-lap-panel
       data-lap-phase={!live ? "idle" : read.stopped ? "stopped" : bridge.playing ? "running" : "paused"}
       onKeyDown={(e) => {
+        if ((e.target as HTMLElement).matches("input, select, textarea")) return;
         const key = live ? shortcut(e) : null;
         if (!key) return;
-        if (key === "escape") return close();
+        if (key === "escape") {
+          if (document.fullscreenElement || document.querySelector("[data-immersive]")) return;
+          return close();
+        }
         if (key === "p") toggle();
         else if (key === "r") replay();
         else if (key === "s") step();
@@ -211,6 +223,22 @@ export default function LapPanel({ onClose }: { onClose: () => void }) {
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface md:bg-surface/95 shadow-[0_-8px_24px_rgba(0,0,0,0.25)] backdrop-blur"
     >
       <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 md:px-6 short:gap-2 short:py-2">
+        <div className="flex items-center gap-4">
+          <div className="size-20 shrink-0 sm:size-24 short:hidden"><CircuitMap circuit={circuitId} progress={read.distance / circuit.length} /></div>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="text-xs text-ink-secondary">Circuit <select aria-label="Lap circuit" className="ml-2 border border-field-border bg-bg p-1.5 text-ink" value={circuitId} onChange={(e) => { setRead(IDLE); setLapBridge({ circuit: e.target.value as CircuitKey, seek: undefined, restarts: bridge.restarts + 1 }); }}>
+                <option value="monza">Monza · 5.793 km</option><option value="monaco">Monaco · 3.337 km</option>
+              </select></label>
+              <label className="text-xs text-ink-secondary">Playback <select aria-label="Playback speed" className="ml-2 border border-field-border bg-bg p-1.5 text-ink" value={bridge.rate ?? 1} onChange={(e) => setLapBridge({ rate: +e.target.value })}>
+                {[0.5, 1, 2, 4].map(rate => <option key={rate} value={rate}>{rate}×</option>)}
+              </select></label>
+              <span className="font-mono text-xs tabular-nums">{read.distance} / {circuit.length} m · Lateral {read.lateralG.toFixed(1)} g · Longitudinal {read.longitudinalG.toFixed(1)} g</span>
+            </div>
+            <input aria-label="Lap progress" type="range" className="mt-2 w-full" min={0} max={999} value={Math.min(999, Math.round(read.distance / circuit.length * 999))} disabled={!live} onChange={(e) => setLapBridge({ playing: false, seek: +e.target.value / 1000 })} />
+            <p className="text-[11px] text-ink-secondary">Geographic layout · simulated 2026 performance and active aero · simplified road width and flat elevation. <a href={circuit.source} target="_blank" rel="noreferrer" className="underline">F1 dimensions</a> · <a href={circuit.geometrySource} target="_blank" rel="noreferrer" className="underline">Map source</a></p>
+          </div>
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
           <div className="min-w-0 flex-1 basis-56">
             {/* The dock is labelled "One lap" already; on a screen this short the line is worth more as stage. */}
@@ -287,4 +315,6 @@ export default function LapPanel({ onClose }: { onClose: () => void }) {
       </div>
     </section>
   );
+  const host = typeof document !== "undefined" ? document.getElementById("simulator-dock") : null;
+  return host ? createPortal(panel, host) : panel;
 }

@@ -54,7 +54,8 @@ export function forNeutralTone(hex: string, exposure: number): THREE.Color {
 /** The strips of the ribbon, and the ground, as one indexed geometry: position, how far across the road, how far along the lap, and the zone. */
 export function circuitGeometry(track: Track): THREE.BufferGeometry {
   const n = track.count;
-  const half = ROAD_WIDTH / 2;
+  const half = (track.roadWidth ?? ROAD_WIDTH) / 2;
+  const runoff = track.runoffWidth ?? RUNOFF_WIDTH;
   const kerbs = kerbAmounts(track);
   const position: number[] = [];
   const across: number[] = [];
@@ -103,8 +104,8 @@ export function circuitGeometry(track: Track): THREE.BufferGeometry {
   }
   index.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
 
-  strip(ZONE.runoff, () => half, () => half + RUNOFF_WIDTH);
-  strip(ZONE.runoff, () => -half, () => -(half + RUNOFF_WIDTH));
+  strip(ZONE.runoff, () => half, () => half + runoff);
+  strip(ZONE.runoff, () => -half, () => -(half + runoff));
   strip(ZONE.kerb, () => half, (i) => half + KERB_WIDTH * kerbs.left[i]);
   strip(ZONE.kerb, () => -half, (i) => -(half + KERB_WIDTH * kerbs.right[i]));
   strip(ZONE.road, () => -half, () => half);

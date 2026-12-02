@@ -20,7 +20,9 @@ import { createRun, poseOf, STEP_SECONDS, stepRun, type Pose, type Run } from "@
 import { buildProfile, showcaseDistance, type Profile } from "@/models/f1/lap-profile";
 import { holdPaint, releasePaint } from "@/models/f1/paint-hold";
 import { LIVERY_META } from "@/models/f1/livery-meta";
-import { buildTrack, sampleAt, type Track } from "@/models/f1/lap-track";
+import { sampleAt, type Track } from "@/models/f1/lap-track";
+import { buildCircuitTrack } from "@/models/f1/real-circuit";
+import type { CircuitKey } from "@/data/circuits";
 import type { LapCommand, LapTelemetry, LapView } from "./lap-bridge";
 import { circuitGeometry, circuitMaterial, FOG_DISTANCE, paintCircuit } from "./lap-circuit";
 import { buildLapEnvironment, carReflections, createRig, type LapTheme } from "./lap-light";
@@ -107,12 +109,14 @@ const LAG_MAX = 0.4;
 /** Seconds the swing takes to follow. */
 const LAG_TIME = 0.4;
 /** The circuit, its speed profile and where a still frame starts: the same for every lap, so built once and shared by every attach. */
-let course: { track: Track; profile: Profile; still: number } | null = null;
-const courseOf = () => {
+const courses = new Map<CircuitKey, { track: Track; profile: Profile; still: number }>();
+const courseOf = (id: CircuitKey) => {
+  let course = courses.get(id);
   if (!course) {
-    const track = buildTrack();
+    const track = buildCircuitTrack(id);
     const profile = buildProfile(track);
     course = { track, profile, still: showcaseDistance(profile) };
+    courses.set(id, course);
   }
   return course;
 };
@@ -138,10 +142,8 @@ const WARM_FRAMES = 12;
  */
 export function roadMatrix(x: number, y: number, heading: number, height: number, into = new THREE.Matrix4()): THREE.Matrix4 {
   // The strip's vertices are (X, 0, -Y), so the car is at (x, 0, -y) in them, and the road turns by pi - heading.
-  into.makeRotationY(Math.PI - heading);
-  into.multiply(new THREE.Matrix4().makeTranslation(-x, 0, y));
-  into.premultiply(new THREE.Matrix4().makeTranslation(0, height, 0));
-  return into;
+  const c = Math.cos(Math.PI - heading), s = Math.sin(Math.PI - heading);
+  return into.set(c, 0, s, -x * c + y * s, 0, 1, 0, height, -s, 0, c, x * s + y * c, 0, 0, 0, 1);
 }
 
 const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -271,7 +273,7 @@ export function attachLap(scene: LapScene, hooks: LapHooks): () => void {
   })();
   scene.root.updateMatrixWorld(true);
 
-  const { track, profile, still } = courseOf();
+  const { track, profile, still } = courseOf(hooks.read().circuit ?? "monza");
 
   // The car's parts.
   const wheels = WHEELS.flatMap((w) => {
@@ -289,6 +291,7 @@ export function attachLap(scene: LapScene, hooks: LapHooks): () => void {
 
   // The circuit.
   const { material, uniforms } = circuitMaterial();
+  if (track.roadWidth) uniforms.uHalf.value = track.roadWidth / 2;
   const geometry = circuitGeometry(track);
   const road = new THREE.Mesh(geometry, material);
   road.name = "__lap_road";
@@ -359,6 +362,7 @@ export function attachLap(scene: LapScene, hooks: LapHooks): () => void {
   let lag = 0;
   let seenRestarts = cmd.restarts;
   let seenSteps = cmd.steps;
+  let seenSeek = cmd.seek;
   let last: number | null = null;
   let pending: number | null = null;
   let live = true;
@@ -432,6 +436,9 @@ export function attachLap(scene: LapScene, hooks: LapHooks): () => void {
       }
     }
     const t = hooks.telemetry;
+    t.distance = Math.min(run.s, track.length);
+    t.lateralG = run.speed * run.speed * pose.curvature / 9.80665;
+    t.longitudinalG = run.aLong / 9.80665;
     t.speedKmh = pose.speedKmh;
     t.mode = pose.mode;
     t.lapSeconds = pose.lapSeconds;
@@ -445,6 +452,13 @@ export function attachLap(scene: LapScene, hooks: LapHooks): () => void {
     pending = null;
     if (!live) return;
     cmd = hooks.read();
+    if (cmd.seek !== seenSeek) {
+      seenSeek = cmd.seek;
+      if (cmd.seek !== undefined) {
+        run = createRun(profile, Math.max(0, Math.min(0.9999, cmd.seek)) * track.length);
+        lag = 0;
+      }
+    }
     if (cmd.restarts !== seenRestarts) {
       seenRestarts = cmd.restarts;
       run = createRun(profile, cmd.still ? still : 0);
@@ -459,7 +473,11 @@ export function attachLap(scene: LapScene, hooks: LapHooks): () => void {
     const dt = last === null ? 1 / 60 : Math.max(0, Math.min((ms - last) / 1000, 1 / 20));
     last = ms;
     const moving = cmd.playing && run.phase !== "stopped";
-    if (moving) advance(dt);
+    if (moving) {
+      const duration = dt * (cmd.rate ?? 1);
+      const slices = Math.ceil(duration / (1 / 60));
+      for (let i = 0; i < slices; i++) advance(duration / slices);
+    }
     const warm = warming > 0;
     render();
     if (warm) warming--;

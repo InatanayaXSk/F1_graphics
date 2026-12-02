@@ -15,6 +15,8 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { Setup } from "@/data/aero";
 import { createCameraControls, type CameraControls } from "@/engine/explode/camera";
+import { connectViewerControls } from "@/lib/viewer-camera";
+import { AdaptiveResolution } from "@/components/cgvr/adaptive-resolution";
 import { useTheme, type Theme } from "@/engine/explode";
 import { disposeModel, loadModel } from "@/engine/explode/loader";
 import { applyLivery, createTunnelDeform, type TunnelDeform } from "@/models/f1/livery";
@@ -48,6 +50,9 @@ export interface TunnelStageProps {
   onFlow?: (ok: boolean) => void;
   /** The smoke wand is on: the pointer (or the arrow keys) carries a streamline emitter, and the orbit controls are off. */
   wand: boolean;
+  density: number;
+  flowRate: number;
+  speedColour: boolean;
 }
 
 /** Parts that ride on the springs: everything but the wheels. The suspension moves half as far. */
@@ -138,7 +143,7 @@ function tick(l: Loaded, p: TunnelPose, target: TunnelPose, dt: number, speedKmh
   return moving;
 }
 
-function Scene({ model, sdf, setup, speedKmh, paused, mobile, reduced, wand, onReady, onFail, onFlow }: Omit<TunnelStageProps, "active">) {
+function Scene({ model, sdf, setup, speedKmh, paused, mobile, reduced, wand, density, flowRate, speedColour, onReady, onFail, onFlow }: Omit<TunnelStageProps, "active">) {
   const gl = useThree((s) => s.gl);
   const camera = useThree((s) => s.camera);
   const invalidate = useThree((s) => s.invalidate);
@@ -193,6 +198,7 @@ function Scene({ model, sdf, setup, speedKmh, paused, mobile, reduced, wand, onR
     invalidate();
   }, [gl, mobile, size, dpr, invalidate]);
   const flow = loaded?.flow ?? null;
+  useEffect(() => { flow?.setAppearance(density, speedColour); invalidate(); }, [flow, density, speedColour, invalidate]);
   useEffect(() => {
     flow?.setLook(tunnelLook(theme));
     invalidate();
@@ -267,15 +273,17 @@ function Scene({ model, sdf, setup, speedKmh, paused, mobile, reduced, wand, onR
     c.maxDistance = Math.max(12, eye.distanceTo(look) * 1.15);
     void c.setLookAt(eye.x, eye.y, eye.z, look.x, look.y, look.z, false);
     controls.current = c;
+    const disconnect = connectViewerControls(c, gl.domElement);
     const wake = () => invalidate();
     const events = ["control", "controlstart", "transitionstart", "wake"] as const;
     for (const ev of events) c.addEventListener(ev, wake);
     return () => {
       for (const ev of events) c.removeEventListener(ev, wake);
       c.dispose();
+      disconnect();
       controls.current = null;
     };
-  }, [camera, gl, invalidate]);
+  }, [camera, gl, invalidate, size.width, size.height]);
 
   // A setup change needs frames to ease into place even while the particles are paused.
   useEffect(() => invalidate(), [target, speedKmh, paused, invalidate]);
@@ -309,7 +317,7 @@ function Scene({ model, sdf, setup, speedKmh, paused, mobile, reduced, wand, onR
     const c = controls.current;
     if (!wand || !flow || flow.wandSlots === 0 || !c) return;
     return bindWand({ dom: gl.domElement, camera: camera as THREE.PerspectiveCamera, controls: c, flow, marker, state: wandState.current, still, invalidate });
-  }, [wand, still, loaded, gl, camera, marker, invalidate]);
+  }, [wand, still, loaded, gl, camera, marker, invalidate, size.width, size.height]);
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 1 / 20);
@@ -320,7 +328,7 @@ function Scene({ model, sdf, setup, speedKmh, paused, mobile, reduced, wand, onR
       return;
     }
     pose.current ??= { ...target };
-    if (tick(loaded, pose.current, target, dt, speedKmh, paused) || cam) invalidate();
+    if (tick(loaded, pose.current, target, dt * flowRate, speedKmh, paused) || cam) invalidate();
     if (!announced.current) {
       announced.current = true;
       requestAnimationFrame(() => onReady());
@@ -350,12 +358,13 @@ export default function TunnelStage({ active, paused, mobile: mobileAtMount, ...
     <Canvas
       flat
       frameloop={!active || lost ? "never" : running ? "always" : "demand"}
-      dpr={[1, mobile ? 1.5 : 2]}
+      dpr={[1, mobile ? 1.25 : 1.5]}
       gl={{ powerPreference: "high-performance", antialias: !mobile }}
       camera={{ fov: FOV, near: 0.05, far: 100, position: [...EYE] }}
       data-stage-canvas
     >
       <ContextGuard onLost={onLost} onRestored={onRestored} />
+      <AdaptiveResolution />
       <color attach="background" args={[look.background]} />
       <hemisphereLight args={[look.hemisphere.sky, look.hemisphere.ground, look.hemisphere.intensity]} />
       <directionalLight position={[-3, 5, 4]} intensity={2.2} />

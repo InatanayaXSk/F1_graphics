@@ -12,6 +12,7 @@ import type { AeroMode } from "@/data/aero";
 import type { Phase } from "@/models/f1/lap-car";
 import { createBridgeStore } from "./bridge-store";
 import type { LapScene } from "./lap-scene";
+import type { CircuitKey } from "@/data/circuits";
 
 /** Where the camera rides: behind the car, cockpit POV, TV angle, top-down, free orbit, or alongside. */
 export type LapView = "chase" | "cockpit" | "tv" | "top-down" | "orbit" | "front" | "side";
@@ -19,6 +20,9 @@ export const LAP_VIEWS: readonly LapView[] = ["chase", "cockpit", "tv", "top-dow
 
 /** What the panel asks for. */
 export interface LapCommand {
+  circuit?: CircuitKey;
+  rate?: number;
+  seek?: number;
   /** The car is moving; false freezes it where it is. */
   playing: boolean;
   /** Bumped to start the lap again. */
@@ -32,6 +36,9 @@ export interface LapCommand {
 
 /** What the canvas reports, every frame the car moves. The object is reused: read it, do not keep it. */
 export interface LapTelemetry {
+  distance?: number;
+  lateralG?: number;
+  longitudinalG?: number;
   speedKmh: number;
   mode: AeroMode;
   lapSeconds: number;
@@ -49,8 +56,8 @@ export interface LapBridge extends LapCommand {
   telemetry: LapTelemetry;
 }
 
-const IDLE: LapCommand = { playing: false, restarts: 0, steps: 0, view: "chase", still: false };
-const REST: LapBridge = { ...IDLE, active: false, attach: null, telemetry: { speedKmh: 0, mode: "corner", lapSeconds: 0, phase: "running", finished: false, flaps: null } };
+const IDLE: LapCommand = { playing: false, restarts: 0, steps: 0, view: "chase", still: false, seek: undefined };
+const REST: LapBridge = { ...IDLE, circuit: "monza", rate: 1, active: false, attach: null, telemetry: { speedKmh: 0, mode: "corner", lapSeconds: 0, phase: "running", finished: false, flaps: null } };
 const bridge = createBridgeStore<LapBridge>(REST, { ...IDLE, active: false });
 
 export const getLapBridge = bridge.get;

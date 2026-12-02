@@ -15,6 +15,9 @@ import { ActiveAeroCard } from "@/components/cgvr/active-aero-card";
 import { PowerUnitCard } from "@/components/cgvr/power-unit-card";
 import { FastF1Card } from "@/components/cgvr/fastf1-card";
 import { ProceduralInspectorCard } from "@/components/cgvr/procedural-inspector-card";
+import { ViewerControls } from "@/components/cgvr/viewer-controls";
+import { setLapBridge, useLapBridge } from "./lap-bridge";
+import { SystemsCard } from "@/components/cgvr/systems-card";
 
 export interface CarData {
   sidecar: Sidecar;
@@ -210,6 +213,7 @@ export function CarExperience({ cars, powerUnitNote }: { cars: Record<CarYear, C
   // The pit stop and the lap each put a dock along the bottom of the screen and pose the car: one at a time.
   const [pitOpen, setPitOpen] = useState(false);
   const [lapOpen, setLapOpen] = useState(false);
+  const lap = useLapBridge();
   return (
     <>
       <DeepLinkSync sidecar={car.sidecar} />
@@ -236,8 +240,9 @@ export function CarExperience({ cars, powerUnitNote }: { cars: Record<CarYear, C
         </Link>
       </header>
       <YearToggle />
-      <section aria-label="The car" className="relative">
+      <section aria-label="The car" data-simulator className="relative min-w-0">
         <FloatingFullscreenButton />
+        <div className="viewer-stage relative">
         <StageClient
           sidecar={car.sidecar}
           year={year}
@@ -246,6 +251,9 @@ export function CarExperience({ cars, powerUnitNote }: { cars: Record<CarYear, C
         />
         {/* A dock sits over the bottom of the screen, where these figures are. */}
         {!lapOpen && !pitOpen && <Headline />}
+        </div>
+        <ViewerControls disabled={pitOpen || (lap.active && lap.view !== "orbit")} onOrbit={lap.active ? () => setLapBridge({ view: "orbit" }) : undefined} />
+        <div id="simulator-dock" />
       </section>
       <p className="text-sm text-ink-secondary md:hidden">
         <Intro />
@@ -269,6 +277,7 @@ export function CarExperience({ cars, powerUnitNote }: { cars: Record<CarYear, C
         </div>
         <aside className="flex flex-col gap-6">
           <InfoPanel sidecar={car.sidecar} copy={car.copy} facts />
+          {year === 2026 && <SystemsCard />}
           <ActiveAeroCard year={year} />
           {year === 2026 && <PowerUnitCard />}
           <FastF1Card />
