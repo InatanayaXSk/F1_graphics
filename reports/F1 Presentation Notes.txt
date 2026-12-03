@@ -1,0 +1,125 @@
+INTERACTIVE FORMULA 1
+Computer Graphics and Virtual Reality presentation notes
+
+1. OPENING — ABOUT 40 SECONDS
+
+“Interactive Formula 1 is a browser-based CGVR lab project. You can orbit an F1 car, pull its assemblies apart, repaint it, run a lap and see airflow around it. I’ll show how the same subject teaches several graphics concepts. The exploded view demonstrates hierarchical transforms, the liveries demonstrate shader programming, One Lap demonstrates animation driven by a vehicle model, and the wind tunnel demonstrates GPU particles and a 3D spatial field.”
+
+The problem we address: a static illustration shows where the parts are, but it is hard to see how they move relative to each other or what changes when you change the camera, paint or setup. This app lets you vary one control and observe the result immediately.
+
+What is distinctive about our project: one interactive application ties model inspection, shader-based painting, circuit animation and airflow visualization to the same car design. The visible teaching examples are the contribution. For instance, you can change a livery without replacing the mesh, then watch a wing flap rotate about its own hinge while the car turns on the circuit. The tunnel uses a separate assembled asset and shares the project’s car design and setup concepts.
+
+2. EXACT CGVR COMPONENTS AND WHERE THEY LIVE
+
+3D assets and geometry
+  2026 inspection and One Lap: public/models/f226.f3ba7133.glb
+  2022 comparison:             public/models/f222.d2c1885a.glb
+  Wind tunnel:                 public/models/f1-2026.1d32fb13.glb
+  Build and load:               scripts/build-car.mjs and src/engine/explode/loader.ts
+
+GLB is the binary container for glTF 2.0. A JSON chunk describes the nodes, meshes, transforms and materials. A binary chunk contains data such as vertex attributes and triangle indices. The browser fetches the bytes and Three.js GLTFLoader reconstructs the mesh hierarchy using a Meshopt decoder. src/data/f1.sidecar.json and src/data/f222.sidecar.json link named nodes to part labels, groups, explode offsets and inspection camera views.
+
+Scene graph and transformations
+  src/engine/explode/plan.ts and src/engine/explode/stage.tsx
+
+A mesh has a local coordinate frame. Its parent contributes a transform, so the mesh’s world pose combines the transforms above it. The explode slider drives eased group and part offsets. The first stage separates major exterior assemblies and the second exposes the simplified power unit. When explaining articulation, point to a wing flap that rotates around a local hinge as the car moves in world space.
+
+Projection, depth and interaction
+  src/engine/explode/stage.tsx, src/engine/explode/camera.ts
+  src/lib/viewer-camera.ts, src/app/lap-scene.ts, src/app/tunnel/tunnel-stage.tsx
+
+The main viewer uses a perspective camera with a vertical field of view of 35 degrees, near plane 0.05 and far plane 500. Perspective creates foreshortening, so closer parts appear larger. The vertex transform is p_clip = P × V × M_world × p_local. The GPU performs perspective division and maps the result to the viewport. WebGL rasterizes the triangles and uses depth testing to resolve opaque visibility.
+
+One Lap changes camera placement and aim for chase, cockpit, TV, overhead, orbit, front and side views. The overhead view still uses the perspective camera. The minimap is a separate 2D display. Selecting a component uses ray picking. The camera ray through the pointer intersects a mesh, and the app resolves that mesh to the named part and its details.
+
+Lighting, material and shader-based paint
+  src/app/stage.tsx, src/engine/explode/studio.ts
+  src/models/f1/livery-apply.ts, src/models/f1/livery-glsl.ts
+
+React Three Fiber mounts the Three.js WebGL canvas. The inspection scene uses physically based materials and a procedural studio light environment. Directional lighting and shadows add shape, and ambient occlusion and contact shadows are available on the higher quality path. The custom GLSL livery code evaluates paint using coordinates tied to the rest-pose car. Switch from Ghost to Racing Red and point out how the paint changes while the mesh silhouette remains the same.
+
+Augmented reality
+  src/engine/explode/ar-export.ts and src/engine/explode/ar-launch.ts
+
+On compatible phones, the project can export the assembled car for placement at life size using metre-based geometry. Android uses WebXR through model-viewer, and iOS uses a USDZ export in Quick Look. This demonstrates a virtual model placed in a physical space.
+
+3. WHAT PHYSICS ENGINE DOES IT USE?
+
+“Three.js is our rendering engine. The project uses custom vehicle calculations in TypeScript and GPU shaders for the airflow. The car follows a sampled circuit and its animation reacts to simulated speed, curvature and acceleration.”
+
+  src/data/aero.ts — aerodynamic coefficients, tyre grip, power, drag,
+  top speed and the wind-tunnel flying-lap comparison.
+  src/models/f1/lap-profile.ts — distance-based One Lap speed profile.
+  src/models/f1/lap-car.ts — run progression, steering, suspension pose,
+  wheel spin and aero flap motion.
+  src/app/lap-scene.ts — applies those results to the scene and cameras.
+
+This is a path-constrained vehicle model rather than a general-purpose rigid-body engine. There is no free-driving collision solver. The tyre, suspension and aero values are simplified for the demo. Keep the distinction between a calculated vehicle state and the transforms used to draw it.
+
+4. HOW ONE LAP WORKS
+
+1) Build the circuit. src/models/f1/real-circuit.ts projects the Monza or Monaco longitude/latitude centerline into a local metre grid. It smooths and resamples the closed route at about two-metre intervals, then scales it to the configured circuit length. The code derives heading and curvature from the path. src/models/f1/lap-track.ts supplies distance sampling.
+
+2) Solve the speed profile. src/models/f1/lap-profile.ts gives each segment a speed limit based on curvature, cornering grip and top speed. A forward pass limits how quickly the car can accelerate. A backward pass reduces approach speed before a corner so the car can reach the next limit under braking. The relationship is v_next² = v² + 2a × distance. Segment time is distance divided by mean entry and exit speed.
+
+3) Animate the car. src/models/f1/lap-car.ts advances the run and produces the vehicle pose. The wheels spin with distance travelled and the front wheels steer with curvature. The body pitches, rolls and moves vertically in response to the modelled suspension loads. Eligible straights and braking state control the aero mode. src/app/lap-scene.ts applies transformations and rotates the flaps about local hinges with quaternions.
+
+4) Keep the view and UI synchronized. src/app/lap-panel.tsx provides circuit selection, pause, replay, playback rate and scrubbing. src/app/lap-bridge.ts connects those commands and the simulated readings to the scene. The camera, car, minimap, speed, G readings and lap timer describe the same replay state.
+
+Demo line: “Watch the car turn into the next bend. The change in curvature affects the speed profile and steering. The car pose, camera and dashboard then update together. Switching to overhead helps you see the path geometry.”
+
+5. HOW THE WIND TUNNEL WORKS
+
+Visual airflow
+  scripts/build-sdf.mjs bakes a 96 × 40 × 48 signed-distance field.
+  public/models/f1-sdf.1db581f0.bin stores the baked field.
+  src/app/tunnel/field.ts defines the shader velocity field.
+  src/app/tunnel/flow.ts updates GPU particle position and velocity.
+  src/app/tunnel/ribbon.ts draws the trails.
+  src/app/tunnel/tunnel-stage.tsx renders the car, floor and airflow.
+
+A signed-distance field estimates how far a point is from the car surface and which side of the surface it is on. Its gradient supplies an approximate surface normal. The shader combines incoming air with procedural noise and hand-authored effects, then removes velocity directed into the surface near the body. GPU render targets alternate between reading and writing particle state. A smoke rake seeds particles and the renderer joins neighbouring samples into translucent ribbons. The smoke wand adds a movable source. Blue, cyan and amber show speed relative to the inlet.
+
+Numerical score
+  src/app/tunnel/tunnel-client.tsx exposes setup controls and metrics.
+  src/data/aero.ts evaluates the setup and estimates a flying-lap delta.
+
+Dynamic pressure is q = ½ρv². The coefficient model calculates downforce as q × ClA and drag as q × CdA. Drag power is drag force × speed. Front wing, rear-wing angle, floor, ride height, halo and aero mode affect the model. Changing inlet speed changes these force readouts. The flying-lap comparison evaluates the chosen setup on the selected circuit against its baseline. It is a separate calculation from the One Lap replay and from the GPU smoke.
+
+Demo line: “I’ll keep the inlet speed the same and change the aero setup. The ribbons show relative flow visually. The score card uses the setup coefficients to show the trade-off between downforce, drag and estimated lap time. The flow is qualitative and the scores are educational estimates.”
+
+6. SUGGESTED LIVE DEMO — ABOUT 5 MINUTES
+
+0:00–0:40  Introduce the learning problem and the project.
+0:40–1:40  Orbit the car, pick a wing and drag the explode slider.
+1:40–2:15  Switch Ghost to Racing Red and explain the shader.
+2:15–3:30  Open One Lap. Show chase and overhead and pause at a turn.
+3:30–4:40  Open the wind tunnel. Keep the speed fixed, change Corner
+           to Straight Mode and compare ribbons, drag and downforce.
+4:40–5:00  Close with what the audience saw: transformations,
+           perspective, shaders, interaction and simulation.
+
+Backup images: reports/screenshots/01-project-interface.png,
+reports/screenshots/09-exploded-bodywork.png,
+reports/screenshots/16-monza-lap.png, reports/screenshots/18-monaco-lap.png,
+and reports/screenshots/04-low-drag-straight.png.
+
+7. QUICK VIVA ANSWERS
+
+Why is this a CGVR project? It uses camera projection, triangle rendering,
+materials, shaders, hierarchical transforms, 3D picking, GPU particles and
+mobile AR to explain a car through interaction.
+
+Is the top-down view orthographic? The lap’s overhead view places the
+perspective camera above the car. The minimap is a separate 2D view.
+
+Is the airflow CFD? It is a procedural velocity field guided by a baked
+distance texture. The metric card evaluates coefficients separately.
+
+Is the lap real telemetry? The circuit path comes from geographic data.
+Speed, acceleration, load and lap time are computed by the app’s model.
+
+If the car is already in a GLB, what did we implement? The app loads and
+maps the geometry, controls the camera and picking, adds material
+shaders, applies scene transforms, computes replay motion and visualizes
+airflow. The GLB provides the asset those features operate on.

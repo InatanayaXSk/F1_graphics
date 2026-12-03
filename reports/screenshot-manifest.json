@@ -1,0 +1,252 @@
+{
+  "capturedAt": "2026-12-03T07:12:24.314Z",
+  "viewport": "1920 × 1080 CSS pixels; 1.5× device scale",
+  "figures": [
+    {
+      "filename": "01-project-interface.png",
+      "title": "Interactive F1 workspace",
+      "caption": "The working application combines a WebGL 3D viewport with camera controls, component selection and numerical readouts.",
+      "category": "Graphics features",
+      "url": "http://localhost:3000/?livery=badcodes"
+    },
+    {
+      "filename": "02-hero-light.png",
+      "title": "Studio rendering — light theme",
+      "caption": "Perspective projection, physically based materials, environment reflections and ground shadows give the assembled model depth.",
+      "category": "Graphics features",
+      "url": "http://localhost:3000/?livery=badcodes"
+    },
+    {
+      "filename": "livery-powder-blue.png",
+      "title": "Powder blue and orange",
+      "caption": "The same geometry and camera with a different procedural shader paint scheme. Compare colour regions, stripes and material highlights.",
+      "category": "All eight liveries",
+      "url": "http://localhost:3000/?livery=powder-blue"
+    },
+    {
+      "filename": "livery-white-stripes.png",
+      "title": "White with blue and red stripes",
+      "caption": "The same geometry and camera with a different procedural shader paint scheme. Compare colour regions, stripes and material highlights.",
+      "category": "All eight liveries",
+      "url": "http://localhost:3000/?livery=white-stripes"
+    },
+    {
+      "filename": "livery-black-gold.png",
+      "title": "Black and gold",
+      "caption": "The same geometry and camera with a different procedural shader paint scheme. Compare colour regions, stripes and material highlights.",
+      "category": "All eight liveries",
+      "url": "http://localhost:3000/?livery=black-gold"
+    },
+    {
+      "filename": "livery-orange-blue.png",
+      "title": "Orange and blue",
+      "caption": "The same geometry and camera with a different procedural shader paint scheme. Compare colour regions, stripes and material highlights.",
+      "category": "All eight liveries",
+      "url": "http://localhost:3000/?livery=orange-blue"
+    },
+    {
+      "filename": "livery-silver.png",
+      "title": "Silver to black with teal",
+      "caption": "The same geometry and camera with a different procedural shader paint scheme. Compare colour regions, stripes and material highlights.",
+      "category": "All eight liveries",
+      "url": "http://localhost:3000/?livery=silver"
+    },
+    {
+      "filename": "livery-racing-red.png",
+      "title": "Racing red",
+      "caption": "The same geometry and camera with a different procedural shader paint scheme. Compare colour regions, stripes and material highlights.",
+      "category": "All eight liveries",
+      "url": "http://localhost:3000/?livery=racing-red"
+    },
+    {
+      "filename": "livery-ghost.png",
+      "title": "Ghost",
+      "caption": "The same geometry and camera with a different procedural shader paint scheme. Compare colour regions, stripes and material highlights.",
+      "category": "All eight liveries",
+      "url": "http://localhost:3000/?livery=ghost"
+    },
+    {
+      "filename": "livery-badcodes.png",
+      "title": "CGVR Lab Edition",
+      "caption": "The same geometry and camera with a different procedural shader paint scheme. Compare colour regions, stripes and material highlights.",
+      "category": "All eight liveries",
+      "url": "http://localhost:3000/?livery=badcodes"
+    },
+    {
+      "filename": "03-side-profile.png",
+      "title": "Side profile",
+      "caption": "A low side view shows silhouette, wheelbase, wing positions and component proportions. This remains a perspective view.",
+      "category": "Graphics features",
+      "url": "http://localhost:3000/?livery=badcodes"
+    },
+    {
+      "filename": "04-front-view.png",
+      "title": "Front view",
+      "caption": "A front-facing perspective shows symmetry, tyre spacing, suspension and the front wing.",
+      "category": "Graphics features",
+      "url": "http://localhost:3000/?livery=badcodes"
+    },
+    {
+      "filename": "05-rear-view.png",
+      "title": "Rear view",
+      "caption": "The rear perspective exposes the rear wing, rear tyres, diffuser and exhaust region.",
+      "category": "Graphics features",
+      "url": "http://localhost:3000/?livery=badcodes"
+    },
+    {
+      "filename": "06-top-view.png",
+      "title": "Near top view",
+      "caption": "A high camera elevation reveals the plan layout, cockpit, wheel placement and front-to-rear arrangement.",
+      "category": "Graphics features",
+      "url": "http://localhost:3000/?livery=badcodes"
+    },
+    {
+      "filename": "07-rear-three-quarter.png",
+      "title": "Rear three-quarter view",
+      "caption": "Orbiting the camera changes the view matrix while the geometry stays in its world coordinate frame.",
+      "category": "Graphics features",
+      "url": "http://localhost:3000/?livery=badcodes"
+    },
+    {
+      "filename": "08-hero-dark.png",
+      "title": "Studio rendering — dark theme",
+      "caption": "Dark-theme lighting and background provide a second presentation style for the same mesh and paint scheme.",
+      "category": "Graphics features",
+      "url": "http://localhost:3000/?livery=badcodes"
+    },
+    {
+      "filename": "09-exploded-bodywork.png",
+      "title": "Exploded bodywork",
+      "caption": "Interpolated translations separate the wings, wheels and outer assemblies. Child meshes retain their local relationships in the scene graph.",
+      "category": "Graphics features",
+      "url": "http://localhost:3000/?livery=badcodes"
+    },
+    {
+      "filename": "10-exploded-power-unit.png",
+      "title": "Fully exploded assembly",
+      "caption": "The second explode stage exposes the illustrative power unit. This demonstrates hierarchical modelling and animated local-to-world transforms.",
+      "category": "Graphics features",
+      "url": "http://localhost:3000/?livery=badcodes&explode=1"
+    },
+    {
+      "filename": "11-xray.png",
+      "title": "X-ray transparency",
+      "caption": "The X-ray control fades the outer groups to reveal internal geometry; discuss alpha blending, depth ordering and layered surfaces.",
+      "category": "Graphics features",
+      "url": "http://localhost:3000/?livery=badcodes"
+    },
+    {
+      "filename": "12-selected-front-wing.png",
+      "title": "Front wing inspection",
+      "caption": "Component selection and isolation emphasize one named scene node. Surrounding meshes are dimmed for context. Internal power-unit shapes are illustrative diagrams.",
+      "category": "Graphics features",
+      "url": "http://localhost:3000/?livery=badcodes&part=front-wing&explode=1&iso=1"
+    },
+    {
+      "filename": "13-engine-isolated.png",
+      "title": "Illustrative V6 inspection",
+      "caption": "Component selection and isolation emphasize one named scene node. Surrounding meshes are dimmed for context. Internal power-unit shapes are illustrative diagrams.",
+      "category": "Graphics features",
+      "url": "http://localhost:3000/?livery=badcodes&part=pu-ice&explode=1&iso=1"
+    },
+    {
+      "filename": "14-motor-isolated.png",
+      "title": "Electric motor inspection",
+      "caption": "Component selection and isolation emphasize one named scene node. Surrounding meshes are dimmed for context. Internal power-unit shapes are illustrative diagrams.",
+      "category": "Graphics features",
+      "url": "http://localhost:3000/?livery=badcodes&part=pu-mgu-k&explode=1&iso=1"
+    },
+    {
+      "filename": "15-scene-graph.png",
+      "title": "Scene graph and affine transforms",
+      "caption": "The inspector describes mesh primitives, local pivots and the product of chassis, assembly, pivot and mesh transforms.",
+      "category": "Graphics features",
+      "url": "http://localhost:3000/?livery=badcodes&part=pu-mgu-k"
+    },
+    {
+      "filename": "16-monza-lap.png",
+      "title": "Monza lap simulation",
+      "caption": "Vehicle motion follows a circuit path. Wheel spin, steering, body pitch and roll, camera tracking and live HUD demonstrate animation and coordinated transforms.",
+      "category": "Simulation",
+      "url": "http://localhost:3000/?livery=badcodes"
+    },
+    {
+      "filename": "17-lap-camera.png",
+      "title": "TV broadcast camera",
+      "caption": "An external TV-style camera shows the vehicle on the circuit with synchronized motion and a live simulation HUD.",
+      "category": "Simulation",
+      "url": "http://localhost:3000/?livery=badcodes"
+    },
+    {
+      "filename": "18-monaco-lap.png",
+      "title": "Monaco from above",
+      "caption": "A top-down simulation camera reveals the road layout and the car along its path. The same animation system is reused on another circuit.",
+      "category": "Simulation",
+      "url": "http://localhost:3000/?livery=badcodes"
+    },
+    {
+      "filename": "19-pit-stop.png",
+      "title": "Pit-stop transform animation",
+      "caption": "The raised chassis and detachable wheel illustrate state-driven rigid transforms and interactive animation.",
+      "category": "Simulation",
+      "url": "http://localhost:3000/?livery=badcodes"
+    },
+    {
+      "filename": "20-2022-model.png",
+      "title": "2022 car — pearl finish",
+      "caption": "A separate 2022 mesh provides a geometric comparison with the 2026 model. This model uses a neutral pearl finish.",
+      "category": "Graphics features",
+      "url": "http://localhost:3000/?car=2022"
+    },
+    {
+      "filename": "21-2022-exploded.png",
+      "title": "2022 exploded assembly",
+      "caption": "The shared explosion engine drives another model using its own component hierarchy and offsets.",
+      "category": "Graphics features",
+      "url": "http://localhost:3000/?car=2022&explode=1"
+    },
+    {
+      "filename": "22-tunnel-workspace.png",
+      "title": "Wind tunnel workspace",
+      "caption": "The viewport, setup controls and score card link visual changes to adjustable parameters. Airflow and scores are qualitative game models, not validated CFD.",
+      "category": "Wind tunnel",
+      "url": "http://localhost:3000/tunnel"
+    },
+    {
+      "filename": "23-tunnel-speed-colour.png",
+      "title": "Speed-coloured airflow",
+      "caption": "GPU-advected ribbons visualize qualitative airflow guided by a baked signed distance field. Colour encodes relative flow speed.",
+      "category": "Wind tunnel",
+      "url": "http://localhost:3000/tunnel"
+    },
+    {
+      "filename": "24-tunnel-smoke.png",
+      "title": "Monochrome smoke",
+      "caption": "A monochrome ribbon style emphasizes streamline paths, wake structure and occlusion around the model.",
+      "category": "Wind tunnel",
+      "url": "http://localhost:3000/tunnel"
+    },
+    {
+      "filename": "25-tunnel-straight.png",
+      "title": "Straight-mode airflow",
+      "caption": "A different aero configuration changes flap pose and the qualitative particle field. Compare with the baseline corner-mode image.",
+      "category": "Wind tunnel",
+      "url": "http://localhost:3000/tunnel"
+    },
+    {
+      "filename": "26-tunnel-smoke-wand.png",
+      "title": "Smoke wand probe",
+      "caption": "A localized smoke source lets the user inspect a narrower region of the visualized field.",
+      "category": "Wind tunnel",
+      "url": "http://localhost:3000/tunnel"
+    },
+    {
+      "filename": "27-tunnel-light.png",
+      "title": "Wind tunnel — light theme",
+      "caption": "The same simulation is shown against the light presentation theme.",
+      "category": "Wind tunnel",
+      "url": "http://localhost:3000/tunnel"
+    }
+  ],
+  "errors": []
+}
